@@ -33,3 +33,9 @@ The API starts at http://127.0.0.1:8787 and is reachable only from your own comp
 - Besides the 401 and 422 errors in `openapi.json`, the server returns 404, 405, 413 (over 1 MB) and 500.
 
 Put a real login system, HTTPS and rate limits in front of this before using it with real payroll data.
+
+## How I work
+
+- **Planning:** tasks live in the Jira project PayFlow Treasury API (key `PAY`). Finished work is marked Done; the backlog (holiday calendar, ACH return codes, NACHA file preview, key rotation, live demo) is open.
+- **Commits:** each commit message starts with its Jira key, for example `PAY-14 Add How I work section`. The GitHub for Jira app links the commit to that task.
+- **Updates:** issues, pull requests, commits and releases from this repo post to the Slack channel `#payflow`.
