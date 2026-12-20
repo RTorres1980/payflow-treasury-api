@@ -1,0 +1,818 @@
+{
+  "info": {
+    "name": "PayFlow Treasury API",
+    "description": "Payroll funding, ACH and cash-position API. Select the **PayFlow Mock** environment, then run the collection top to bottom.\n\nAmounts are integer cents. All data is fictional and no money moves. The mock returns saved examples, so if you change a request body the response stays the same and the calculation tests will fail. That is expected until a real backend exists.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Bank details",
+      "item": [
+        {
+          "name": "Validate routing number (valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "const sum = r => [3,7,1,3,7,1,3,7,1].reduce((t,w,i) => t + w * Number(r[i]), 0);",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ABA checksum is correct', () => pm.expect(b.checksum_total).to.equal(sum(q.routing_number)));",
+                  "pm.test('Valid flag matches checksum', () => pm.expect(b.valid).to.equal(sum(q.routing_number) % 10 === 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-mock-response-name",
+                "value": "Valid routing number",
+                "description": "Mock only: picks the saved example"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"routing_number\":\"123456780\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/routing-numbers/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "routing-numbers",
+                "validate"
+              ]
+            },
+            "description": "Applies the ABA 3-7-1 checksum. A pass means the number is well formed, not that the bank or account exists."
+          },
+          "response": [
+            {
+              "name": "Valid routing number",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"routing_number\":\"123456780\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/routing-numbers/validate",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routing-numbers",
+                    "validate"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"routing_number\":\"123456780\",\"valid\":true,\"checksum_total\":150,\"reason\":null}"
+            }
+          ]
+        },
+        {
+          "name": "Validate routing number (bad checksum)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "const sum = r => [3,7,1,3,7,1,3,7,1].reduce((t,w,i) => t + w * Number(r[i]), 0);",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ABA checksum is correct', () => pm.expect(b.checksum_total).to.equal(sum(q.routing_number)));",
+                  "pm.test('Rejected with a reason', () => { pm.expect(b.valid).to.equal(false); pm.expect(b.reason).to.equal('checksum_failed'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-mock-response-name",
+                "value": "Checksum failed",
+                "description": "Mock only: picks the saved example"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"routing_number\":\"123456789\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/routing-numbers/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "routing-numbers",
+                "validate"
+              ]
+            },
+            "description": "Same endpoint with a number that fails the checksum."
+          },
+          "response": [
+            {
+              "name": "Checksum failed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"routing_number\":\"123456789\"}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/v1/routing-numbers/validate",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "routing-numbers",
+                    "validate"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"routing_number\":\"123456789\",\"valid\":false,\"checksum_total\":159,\"reason\":\"checksum_failed\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Funding and ACH",
+      "item": [
+        {
+          "name": "Build funding schedule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "const back = (d, n) => { const x = new Date(d + 'T00:00:00Z'); while (n > 0) { x.setUTCDate(x.getUTCDate() - 1); const s = x.toISOString().slice(0,10); if (![0,6].includes(x.getUTCDay()) && !q.holidays.includes(s)) n--; } return x.toISOString().slice(0,10); };",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Credit file date skips weekends and holidays', () => pm.expect(b.credit_file_date).to.equal(back(q.pay_date, q.credit_lead_banking_days)));",
+                  "pm.test('Funding debit date skips weekends and holidays', () => pm.expect(b.funding_debit_date).to.equal(back(q.pay_date, q.debit_lead_banking_days)));",
+                  "pm.test('Funding covers net pay plus taxes', () => pm.expect(b.total_funding_cents).to.equal(q.net_pay_cents + q.tax_liability_cents));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pay_date\":\"2027-01-19\",\"credit_lead_banking_days\":2,\"debit_lead_banking_days\":4,\"net_pay_cents\":561715,\"tax_liability_cents\":148230,\"holidays\":[\"2027-01-18\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/funding-schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "funding-schedules"
+              ]
+            },
+            "description": "Counts back banking days from pay date, skipping weekends and the holidays supplied. The lead times are inputs; use the ones your bank requires."
+          },
+          "response": [
+            {
+              "name": "Schedule around a holiday",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/funding-schedules",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "funding-schedules"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"pay_date\":\"2027-01-19\",\"credit_file_date\":\"2027-01-14\",\"funding_debit_date\":\"2027-01-12\",\"total_funding_cents\":709945}"
+            }
+          ]
+        },
+        {
+          "name": "Preview ACH batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "const sum = r => [3,7,1,3,7,1,3,7,1].reduce((t,w,i) => t + w * Number(r[i]), 0);",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All routing numbers pass checksum', () => q.entries.forEach(e => pm.expect(sum(e.routing_number) % 10).to.equal(0)));",
+                  "pm.test('Entry count and credit total match', () => { pm.expect(b.entry_count).to.equal(q.entries.length); pm.expect(b.total_credit_cents).to.equal(q.entries.reduce((t,e) => t + e.amount_cents, 0)); });",
+                  "pm.test('Entry hash matches', () => pm.expect(b.entry_hash).to.equal(String(q.entries.reduce((t,e) => t + Number(e.routing_number.slice(0,8)), 0)).slice(-10).padStart(10,'0')));",
+                  "pm.test('Record and block counts match', () => { pm.expect(b.record_count).to.equal(q.entries.length + 4); pm.expect(b.block_count).to.equal(Math.ceil(b.record_count / 10)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"entries\":[{\"routing_number\":\"123456780\",\"amount_cents\":184250},{\"routing_number\":\"110000000\",\"amount_cents\":221375},{\"routing_number\":\"123456780\",\"amount_cents\":156090}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/ach-batches/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "ach-batches",
+                "preview"
+              ]
+            },
+            "description": "Computes control totals for a one-batch file of credit entries without addenda. Does not create or send a file."
+          },
+          "response": [
+            {
+              "name": "Batch totals",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/ach-batches/preview",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "ach-batches",
+                    "preview"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"entry_count\":3,\"total_credit_cents\":561715,\"entry_hash\":\"0035691356\",\"record_count\":7,\"block_count\":1}"
+            }
+          ]
+        },
+        {
+          "name": "Check ACH return rates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "[['unauthorized','unauthorized_returns'],['administrative','administrative_returns'],['overall','total_returns']].forEach(([k,f]) => pm.test(k + ' rate and breach flag are correct', () => { const r = q[f] / q.debit_entries * 100; pm.expect(b[k].rate_pct).to.be.closeTo(r, 0.005); pm.expect(b[k].breach).to.equal(r > b[k].threshold_pct); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"debit_entries\":2000,\"unauthorized_returns\":12,\"administrative_returns\":40,\"total_returns\":180}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/ach-returns/rates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "ach-returns",
+                "rates"
+              ]
+            },
+            "description": "Compares debit return rates with the Nacha levels: 0.5% unauthorized, 3% administrative, 15% overall. Confirm current levels with your bank before relying on them."
+          },
+          "response": [
+            {
+              "name": "Unauthorized rate breached",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/ach-returns/rates",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "ach-returns",
+                    "rates"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"unauthorized\":{\"rate_pct\":0.6,\"threshold_pct\":0.5,\"breach\":true},\"administrative\":{\"rate_pct\":2,\"threshold_pct\":3,\"breach\":false},\"overall\":{\"rate_pct\":9,\"threshold_pct\":15,\"breach\":false}}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Reconciliation and cash",
+      "item": [
+        {
+          "name": "Reconcile payroll to bank",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "const s = a => a.reduce((t,x) => t + x.amount_cents, 0), m = new Map(q.bank.map(x => [x.id, x.amount_cents])), ids = new Set(q.register.map(x => x.id));",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Matched items are correct', () => pm.expect(b.matched).to.eql(q.register.filter(x => m.get(x.id) === x.amount_cents).map(x => x.id)));",
+                  "pm.test('Amount mismatches are correct', () => pm.expect(b.amount_mismatches).to.eql(q.register.filter(x => m.has(x.id) && m.get(x.id) !== x.amount_cents).map(x => ({ id: x.id, difference_cents: m.get(x.id) - x.amount_cents }))));",
+                  "pm.test('Missing and unexpected items are correct', () => { pm.expect(b.missing_in_bank).to.eql(q.register.filter(x => !m.has(x.id)).map(x => x.id)); pm.expect(b.unexpected_in_bank).to.eql(q.bank.filter(x => !ids.has(x.id)).map(x => x.id)); });",
+                  "pm.test('Variance is bank minus register', () => pm.expect(b.variance_cents).to.equal(s(q.bank) - s(q.register)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"register\":[{\"id\":\"PR-1001\",\"amount_cents\":184250},{\"id\":\"PR-1002\",\"amount_cents\":221375},{\"id\":\"PR-1003\",\"amount_cents\":156090}],\"bank\":[{\"id\":\"PR-1001\",\"amount_cents\":184250},{\"id\":\"PR-1002\",\"amount_cents\":221357},{\"id\":\"PR-9999\",\"amount_cents\":5000}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/reconciliations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "reconciliations"
+              ]
+            },
+            "description": "Matches payroll register items to bank items by ID and amount. Variance is bank total minus register total."
+          },
+          "response": [
+            {
+              "name": "Exceptions found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/reconciliations",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "reconciliations"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"matched\":[\"PR-1001\"],\"amount_mismatches\":[{\"id\":\"PR-1002\",\"difference_cents\":-18}],\"missing_in_bank\":[\"PR-1003\"],\"unexpected_in_bank\":[\"PR-9999\"],\"variance_cents\":-151108}"
+            }
+          ]
+        },
+        {
+          "name": "Forecast cash position",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const q = JSON.parse(pm.request.body.raw), b = pm.response.json();",
+                  "let t = q.opening_balance_cents; const bal = q.flows.map(f => t += f.amount_cents), low = Math.min(...bal);",
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Running balances are correct', () => pm.expect(b.daily.map(d => d.balance_cents)).to.eql(bal));",
+                  "pm.test('Lowest balance and shortfall are correct', () => { pm.expect(b.lowest_balance_cents).to.equal(low); pm.expect(b.shortfall_cents).to.equal(Math.max(0, q.minimum_balance_cents - low)); });",
+                  "pm.test('First breach date is correct', () => { const i = bal.findIndex(x => x < q.minimum_balance_cents); pm.expect(b.first_breach_date).to.equal(i < 0 ? null : q.flows[i].date); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"opening_balance_cents\":1200000,\"minimum_balance_cents\":250000,\"flows\":[{\"date\":\"2027-01-12\",\"amount_cents\":709945},{\"date\":\"2027-01-14\",\"amount_cents\":-561715},{\"date\":\"2027-01-15\",\"amount_cents\":-1150000},{\"date\":\"2027-01-20\",\"amount_cents\":-148230}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/cash-forecasts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "cash-forecasts"
+              ]
+            },
+            "description": "Rolls dated flows forward and flags the first balance under the minimum."
+          },
+          "response": [
+            {
+              "name": "Minimum balance breached",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/v1/cash-forecasts",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "cash-forecasts"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "responseTime": null,
+              "body": "{\"daily\":[{\"date\":\"2027-01-12\",\"balance_cents\":1909945},{\"date\":\"2027-01-14\",\"balance_cents\":1348230},{\"date\":\"2027-01-15\",\"balance_cents\":198230},{\"date\":\"2027-01-20\",\"balance_cents\":50000}],\"lowest_balance_cents\":50000,\"shortfall_cents\":200000,\"first_breach_date\":\"2027-01-15\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Error: missing API key",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Error code is unauthorized', () => pm.expect(b.error.code).to.equal('unauthorized'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "description": "Mock only: picks the saved example",
+            "key": "x-mock-response-name",
+            "value": "Missing API key"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"routing_number\":\"123456780\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/routing-numbers/validate",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "routing-numbers",
+            "validate"
+          ]
+        },
+        "description": "Sends no API key and expects a 401."
+      },
+      "response": [
+        {
+          "name": "Missing API key",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"routing_number\":\"123456780\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/routing-numbers/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "routing-numbers",
+                "validate"
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "responseTime": null,
+          "body": "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Missing or invalid API key.\"}}"
+        }
+      ]
+    },
+    {
+      "name": "Error: malformed routing number",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error code is invalid_request', () => pm.expect(b.error.code).to.equal('invalid_request'));",
+              "pm.test('Message explains the problem', () => pm.expect(b.error.message).to.be.a('string').and.not.empty);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "description": "Mock only: picks the saved example",
+            "key": "x-mock-response-name",
+            "value": "Malformed routing number"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"routing_number\":\"12345\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/routing-numbers/validate",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "routing-numbers",
+            "validate"
+          ]
+        },
+        "description": "Sends a 5-digit routing number and expects a 422."
+      },
+      "response": [
+        {
+          "name": "Malformed routing number",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"routing_number\":\"12345\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/v1/routing-numbers/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "routing-numbers",
+                "validate"
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "responseTime": null,
+          "body": "{\"error\":{\"code\":\"invalid_request\",\"message\":\"routing_number must be 9 digits.\"}}"
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  }
+}

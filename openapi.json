@@ -1,0 +1,865 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PayFlow Treasury API",
+    "version": "0.1.0",
+    "description": "Design-stage API for payroll funding, ACH and cash position. Amounts are integer cents. All data is fictional; no money moves."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.com",
+      "description": "Placeholder. No live backend yet."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Payroll treasury"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "paths": {
+    "/v1/routing-numbers/validate": {
+      "post": {
+        "operationId": "validateRoutingNumber",
+        "summary": "Validate a routing number",
+        "description": "Applies the ABA 3-7-1 checksum. A pass means the number is well formed, not that the bank or account exists.",
+        "tags": [
+          "Payroll treasury"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "routing_number"
+                ],
+                "properties": {
+                  "routing_number": {
+                    "type": "string",
+                    "pattern": "^\\d{9}$"
+                  }
+                }
+              },
+              "example": {
+                "routing_number": "123456780"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "routing_number",
+                    "valid",
+                    "checksum_total",
+                    "reason"
+                  ],
+                  "properties": {
+                    "routing_number": {
+                      "type": "string",
+                      "pattern": "^\\d{9}$"
+                    },
+                    "valid": {
+                      "type": "boolean"
+                    },
+                    "checksum_total": {
+                      "type": "integer"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                },
+                "example": {
+                  "routing_number": "123456780",
+                  "valid": true,
+                  "checksum_total": 150,
+                  "reason": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/v1/funding-schedules": {
+      "post": {
+        "operationId": "createFundingSchedule",
+        "summary": "Build a funding schedule",
+        "description": "Counts back banking days from pay date, skipping weekends and the holidays supplied.",
+        "tags": [
+          "Payroll treasury"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pay_date",
+                  "credit_lead_banking_days",
+                  "debit_lead_banking_days",
+                  "net_pay_cents",
+                  "tax_liability_cents",
+                  "holidays"
+                ],
+                "properties": {
+                  "pay_date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "credit_lead_banking_days": {
+                    "type": "integer"
+                  },
+                  "debit_lead_banking_days": {
+                    "type": "integer"
+                  },
+                  "net_pay_cents": {
+                    "type": "integer"
+                  },
+                  "tax_liability_cents": {
+                    "type": "integer"
+                  },
+                  "holidays": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "pay_date": "2027-01-19",
+                "credit_lead_banking_days": 2,
+                "debit_lead_banking_days": 4,
+                "net_pay_cents": 561715,
+                "tax_liability_cents": 148230,
+                "holidays": [
+                  "2027-01-18"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "pay_date",
+                    "credit_file_date",
+                    "funding_debit_date",
+                    "total_funding_cents"
+                  ],
+                  "properties": {
+                    "pay_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "credit_file_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "funding_debit_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "total_funding_cents": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "pay_date": "2027-01-19",
+                  "credit_file_date": "2027-01-14",
+                  "funding_debit_date": "2027-01-12",
+                  "total_funding_cents": 709945
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/v1/ach-batches/preview": {
+      "post": {
+        "operationId": "previewAchBatch",
+        "summary": "Preview ACH batch control totals",
+        "description": "Computes control totals for a one-batch file of credit entries without addenda. It does not create or send a file.",
+        "tags": [
+          "Payroll treasury"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entries"
+                ],
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "routing_number",
+                        "amount_cents"
+                      ],
+                      "properties": {
+                        "routing_number": {
+                          "type": "string",
+                          "pattern": "^\\d{9}$"
+                        },
+                        "amount_cents": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "entries": [
+                  {
+                    "routing_number": "123456780",
+                    "amount_cents": 184250
+                  },
+                  {
+                    "routing_number": "110000000",
+                    "amount_cents": 221375
+                  },
+                  {
+                    "routing_number": "123456780",
+                    "amount_cents": 156090
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "entry_count",
+                    "total_credit_cents",
+                    "entry_hash",
+                    "record_count",
+                    "block_count"
+                  ],
+                  "properties": {
+                    "entry_count": {
+                      "type": "integer"
+                    },
+                    "total_credit_cents": {
+                      "type": "integer"
+                    },
+                    "entry_hash": {
+                      "type": "string"
+                    },
+                    "record_count": {
+                      "type": "integer"
+                    },
+                    "block_count": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "entry_count": 3,
+                  "total_credit_cents": 561715,
+                  "entry_hash": "0035691356",
+                  "record_count": 7,
+                  "block_count": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/v1/ach-returns/rates": {
+      "post": {
+        "operationId": "calculateReturnRates",
+        "summary": "Check ACH return rates",
+        "description": "Compares debit return rates with the Nacha levels: 0.5% unauthorized, 3% administrative, 15% overall.",
+        "tags": [
+          "Payroll treasury"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "debit_entries",
+                  "unauthorized_returns",
+                  "administrative_returns",
+                  "total_returns"
+                ],
+                "properties": {
+                  "debit_entries": {
+                    "type": "integer"
+                  },
+                  "unauthorized_returns": {
+                    "type": "integer"
+                  },
+                  "administrative_returns": {
+                    "type": "integer"
+                  },
+                  "total_returns": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "example": {
+                "debit_entries": 2000,
+                "unauthorized_returns": 12,
+                "administrative_returns": 40,
+                "total_returns": 180
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "unauthorized",
+                    "administrative",
+                    "overall"
+                  ],
+                  "properties": {
+                    "unauthorized": {
+                      "type": "object",
+                      "required": [
+                        "rate_pct",
+                        "threshold_pct",
+                        "breach"
+                      ],
+                      "properties": {
+                        "rate_pct": {
+                          "type": "number"
+                        },
+                        "threshold_pct": {
+                          "type": "number"
+                        },
+                        "breach": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "administrative": {
+                      "type": "object",
+                      "required": [
+                        "rate_pct",
+                        "threshold_pct",
+                        "breach"
+                      ],
+                      "properties": {
+                        "rate_pct": {
+                          "type": "number"
+                        },
+                        "threshold_pct": {
+                          "type": "number"
+                        },
+                        "breach": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "overall": {
+                      "type": "object",
+                      "required": [
+                        "rate_pct",
+                        "threshold_pct",
+                        "breach"
+                      ],
+                      "properties": {
+                        "rate_pct": {
+                          "type": "number"
+                        },
+                        "threshold_pct": {
+                          "type": "number"
+                        },
+                        "breach": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "unauthorized": {
+                    "rate_pct": 0.6,
+                    "threshold_pct": 0.5,
+                    "breach": true
+                  },
+                  "administrative": {
+                    "rate_pct": 2,
+                    "threshold_pct": 3,
+                    "breach": false
+                  },
+                  "overall": {
+                    "rate_pct": 9,
+                    "threshold_pct": 15,
+                    "breach": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/v1/reconciliations": {
+      "post": {
+        "operationId": "createReconciliation",
+        "summary": "Reconcile payroll to the bank",
+        "description": "Matches payroll register items to bank items by ID and amount. Variance is bank total minus register total.",
+        "tags": [
+          "Payroll treasury"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "register",
+                  "bank"
+                ],
+                "properties": {
+                  "register": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "amount_cents"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "amount_cents": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "bank": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "amount_cents"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "amount_cents": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "register": [
+                  {
+                    "id": "PR-1001",
+                    "amount_cents": 184250
+                  },
+                  {
+                    "id": "PR-1002",
+                    "amount_cents": 221375
+                  },
+                  {
+                    "id": "PR-1003",
+                    "amount_cents": 156090
+                  }
+                ],
+                "bank": [
+                  {
+                    "id": "PR-1001",
+                    "amount_cents": 184250
+                  },
+                  {
+                    "id": "PR-1002",
+                    "amount_cents": 221357
+                  },
+                  {
+                    "id": "PR-9999",
+                    "amount_cents": 5000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "matched",
+                    "amount_mismatches",
+                    "missing_in_bank",
+                    "unexpected_in_bank",
+                    "variance_cents"
+                  ],
+                  "properties": {
+                    "matched": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "amount_mismatches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "difference_cents"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "difference_cents": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "missing_in_bank": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "unexpected_in_bank": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "variance_cents": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "matched": [
+                    "PR-1001"
+                  ],
+                  "amount_mismatches": [
+                    {
+                      "id": "PR-1002",
+                      "difference_cents": -18
+                    }
+                  ],
+                  "missing_in_bank": [
+                    "PR-1003"
+                  ],
+                  "unexpected_in_bank": [
+                    "PR-9999"
+                  ],
+                  "variance_cents": -151108
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/v1/cash-forecasts": {
+      "post": {
+        "operationId": "createCashForecast",
+        "summary": "Forecast cash position",
+        "description": "Rolls dated flows forward and flags the first balance under the minimum.",
+        "tags": [
+          "Payroll treasury"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "opening_balance_cents",
+                  "minimum_balance_cents",
+                  "flows"
+                ],
+                "properties": {
+                  "opening_balance_cents": {
+                    "type": "integer"
+                  },
+                  "minimum_balance_cents": {
+                    "type": "integer"
+                  },
+                  "flows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "date",
+                        "amount_cents"
+                      ],
+                      "properties": {
+                        "date": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "amount_cents": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "opening_balance_cents": 1200000,
+                "minimum_balance_cents": 250000,
+                "flows": [
+                  {
+                    "date": "2027-01-12",
+                    "amount_cents": 709945
+                  },
+                  {
+                    "date": "2027-01-14",
+                    "amount_cents": -561715
+                  },
+                  {
+                    "date": "2027-01-15",
+                    "amount_cents": -1150000
+                  },
+                  {
+                    "date": "2027-01-20",
+                    "amount_cents": -148230
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "daily",
+                    "lowest_balance_cents",
+                    "shortfall_cents",
+                    "first_breach_date"
+                  ],
+                  "properties": {
+                    "daily": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "date",
+                          "balance_cents"
+                        ],
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "balance_cents": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "lowest_balance_cents": {
+                      "type": "integer"
+                    },
+                    "shortfall_cents": {
+                      "type": "integer"
+                    },
+                    "first_breach_date": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    }
+                  }
+                },
+                "example": {
+                  "daily": [
+                    {
+                      "date": "2027-01-12",
+                      "balance_cents": 1909945
+                    },
+                    {
+                      "date": "2027-01-14",
+                      "balance_cents": 1348230
+                    },
+                    {
+                      "date": "2027-01-15",
+                      "balance_cents": 198230
+                    },
+                    {
+                      "date": "2027-01-20",
+                      "balance_cents": 50000
+                    }
+                  ],
+                  "lowest_balance_cents": 50000,
+                  "shortfall_cents": 200000,
+                  "first_breach_date": "2027-01-15"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid API key.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unauthorized",
+                "message": "Missing or invalid API key."
+              }
+            }
+          }
+        }
+      },
+      "Invalid": {
+        "description": "A field is missing or malformed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_request",
+                "message": "A field is missing or malformed."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
