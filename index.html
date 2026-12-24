@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayFlow: will this payroll clear?</title>
+<meta name="description" content="Try the PayFlow Treasury API in your browser: funding dates, cash forecast, ACH batch totals, return rates and bank reconciliation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root { color-scheme: light; --paper:#fff; --tint:#e3eeea; --closed:#c9dbd4; --ink:#14332b; --soft:#4b655d; --rule:#a9c2b9; --blue:#1f45b8; --red:#b0201a; --redtint:#fbe4e1; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper:#10231e; --tint:#19342c; --closed:#29483e; --ink:#e6f1ed; --soft:#a3bdb4; --rule:#3f6054; --blue:#9db4ff; --red:#ff9c92; --redtint:#4a201d; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Archivo, "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+.wrap { max-width:1120px; margin:0 auto; padding:0 20px 56px; }
+header { padding:36px 0 20px; }
+h1 { font-size:clamp(34px,6vw,62px); line-height:1; font-stretch:80%; font-weight:750; letter-spacing:-.015em; margin:0 0 12px; }
+header p { max-width:66ch; margin:0; color:var(--soft); }
+h2 { font-size:26px; line-height:1.15; font-stretch:85%; font-weight:700; margin:0 0 6px; }
+section { border-top:2px solid var(--ink); padding:24px 0 36px; }
+section > p { max-width:68ch; margin:0 0 18px; color:var(--soft); }
+.controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 18px; margin-bottom:20px; }
+label { display:block; font-size:14px; line-height:1.35; color:var(--soft); }
+.controls label { display:flex; flex-direction:column; justify-content:flex-end; }
+input { width:100%; min-height:42px; margin-top:4px; font:inherit; font-size:16px; color:var(--ink); background:var(--paper); border:1px solid var(--soft); border-radius:3px; padding:7px 10px; }
+input[aria-invalid=true] { border:2px solid var(--red); }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+button { font:inherit; font-weight:650; min-height:42px; padding:7px 16px; border-radius:3px; border:1px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; }
+button.fill { background:var(--ink); color:var(--paper); }
+.verdict { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; justify-content:space-between; padding:14px 18px; background:var(--tint); }
+.verdict.bad { background:var(--redtint); }
+.verdict strong { font-size:21px; line-height:1.25; font-stretch:88%; display:block; }
+.verdict.bad strong { color:var(--red); }
+.board { overflow-x:auto; background:var(--tint); }
+.board svg { display:block; }
+svg text { font-family:inherit; fill:var(--ink); }
+.dates { margin:14px 0 0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 18px; }
+.dates b { display:block; font-size:18px; } .dates li { font-size:14px; color:var(--soft); } .dates b { color:var(--ink); }
+table { width:100%; border-collapse:collapse; } .scroll { overflow-x:auto; }
+th,td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid var(--rule); font-size:15px; vertical-align:middle; }
+th { color:var(--soft); font-weight:500; font-size:14px; } td:first-child { white-space:nowrap; } td input { margin:0; min-width:112px; }
+.flag { color:var(--red); font-weight:650; }
+.two > * { min-width:0; } .two { display:grid; grid-template-columns:3fr 2fr; gap:36px; align-items:start; }
+dl { margin:0; } dl div { display:flex; justify-content:space-between; gap:16px; padding:8px 0; border-bottom:1px solid var(--rule); } dt { color:var(--soft); } dd { margin:0; font-weight:650; text-align:right; }
+.rate { margin-bottom:22px; } .rate p { display:flex; justify-content:space-between; gap:12px; margin:0 0 5px; }
+.track { position:relative; height:18px; background:var(--tint); } .track i { display:block; height:100%; background:var(--blue); } .over .track i { background:var(--red); }
+.track u { position:absolute; top:-5px; bottom:-5px; left:66.667%; width:2px; background:var(--ink); }
+.rate small { display:block; margin-left:66.667%; padding-top:6px; font-size:14px; color:var(--soft); }
+.note { margin:12px 0 0; font-size:15px; } .err { color:var(--red); font-weight:600; margin:12px 0 0; } .err:empty { display:none; }
+.act { margin-top:12px; }
+details { margin-top:20px; } summary { cursor:pointer; font-weight:600; color:var(--blue); padding:8px 0; }
+.json { display:grid; grid-template-columns:1fr 1fr; gap:16px; } pre { margin:4px 0 0; padding:12px; background:var(--tint); overflow:auto; max-height:300px; font:13px/1.45 ui-monospace, Consolas, monospace; } .json > div { min-width:0; font-size:14px; }
+footer { border-top:2px solid var(--ink); padding-top:18px; font-size:15px; color:var(--soft); } footer p { max-width:75ch; margin:0 0 10px; } a { color:var(--blue); }
+@media (max-width:760px) { .controls,.dates { grid-template-columns:1fr 1fr; } .two,.json { grid-template-columns:minmax(0,1fr); } td input { min-width:104px; } td input[maxlength] { min-width:122px; } header { padding-top:24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Will this payroll clear?</h1>
+  <p>A payroll company collects money from an employer, then pays the employees and the tax agencies. Change the numbers below to see when each payment moves and whether the account stays above its minimum. The company and the amounts are fictional.</p>
+</header>
+
+<section id="cash">
+  <div class="controls">
+    <label>Payday<input type="date" id="pay" value="2027-01-19" min="2027-01-04" max="2027-12-31"></label>
+    <label>Net pay ($)<input id="net" inputmode="decimal" value="5,617.15"></label>
+    <label>Payroll taxes ($)<input id="tax" inputmode="decimal" value="1,482.30"></label>
+    <label>Opening balance ($)<input id="open" inputmode="decimal" value="12,000.00"></label>
+    <label>Collect funds, banking days before payday<input type="number" id="debit" min="0" max="15" value="4"></label>
+    <label>Send pay file, banking days before payday<input type="number" id="credit" min="0" max="15" value="2"></label>
+    <label>Other payment, due one banking day before payday ($)<input id="other" inputmode="decimal" value="11,500.00"></label>
+    <label>Minimum balance ($)<input id="min" inputmode="decimal" value="2,500.00"></label>
+  </div>
+  <div id="cashOut">
+    <div class="verdict" id="verdict" role="status"></div>
+    <div class="board" id="board" tabindex="0" role="region" aria-label="Daily balance chart"></div>
+    <ul class="dates" id="dates"></ul>
+  </div>
+  <p class="err" id="cashErr" role="alert"></p>
+  <details><summary>See the API calls</summary><div id="cashApi"></div></details>
+</section>
+
+<section id="ach">
+  <h2>Check the pay file before it goes to the bank</h2>
+  <p>Each routing number has a check digit. One wrong digit fails here instead of coming back from the bank after payday.</p>
+  <div class="two">
+    <div><div class="scroll"><table><thead><tr><th>Payment</th><th>Routing number</th><th>Amount ($)</th><th>Check</th></tr></thead><tbody id="entries"></tbody></table></div></div>
+    <dl id="batch"></dl>
+  </div>
+  <p class="err" id="achErr" role="alert"></p>
+  <details><summary>See the API call</summary><div id="achApi"></div></details>
+</section>
+
+<section id="rec">
+  <h2>Match the bank against payroll</h2>
+  <p>The payroll amounts come from the pay file above. Change what the bank reported to see what gets flagged.</p>
+  <div class="scroll"><table><thead><tr><th>Payment</th><th>Payroll</th><th>Bank ($)</th><th>Result</th></tr></thead><tbody id="recRows"></tbody></table></div>
+  <p class="note" id="recNote" role="status"></p>
+  <p class="err" id="recErr" role="alert"></p>
+  <details><summary>See the API call</summary><div id="recApi"></div></details>
+</section>
+
+<section id="ret">
+  <h2>Watch the return rates</h2>
+  <p>Too many returned debits can draw a review of the company that sends them. A rate exactly at the level is not over it. Confirm current levels with your bank.</p>
+  <div class="two">
+    <div id="rates"></div>
+    <div>
+      <label>Debits sent<input type="number" id="n" min="1" value="2000"></label><br>
+      <label>Unauthorized returns<input type="number" id="u" min="0" value="12"></label><br>
+      <label>Administrative returns<input type="number" id="a" min="0" value="40"></label><br>
+      <label>All returns<input type="number" id="t" min="0" value="180"></label>
+    </div>
+  </div>
+  <p class="err" id="retErr" role="alert"></p>
+  <details><summary>See the API call</summary><div id="retApi"></div></details>
+</section>
+
+<footer>
+  <p>This page runs <code>payflow.mjs</code>, the same calculation code as the API, in your browser. Nothing you type is sent anywhere, and no money moves. Bank holidays are filled in for 2027. This is a demonstration, not banking or legal advice.</p>
+  <p>Built by Robert Torres. <a href="https://github.com/RTorres1980/payflow-treasury-api">Code on GitHub</a>, <a href="https://www.postman.com/rtorres1980">API collection on Postman</a>, <a href="https://www.linkedin.com/in/robert-torres-394535381">LinkedIn</a></p>
+</footer>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const HOL = ['2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-05-31','2027-07-05','2027-09-06','2027-10-11','2027-11-11','2027-11-25'];
+const usd = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const plain = c => usd(c).replace('$', '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const D = s => new Date(s + 'T00:00:00Z'), iso = d => d.toISOString().slice(0, 10);
+const step = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const nice = s => D(s).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', timeZone:'UTC' });
+const closed = s => [0, 6].includes(D(s).getUTCDay()) || HOL.includes(s);
+const bankDay = (s, dir) => { do s = step(s, dir); while (closed(s)); return s; };
+function cents(el, name) {
+  const v = el.value.replace(/[$,\s]/g, ''), ok = /^-?\d+(\.\d{1,2})?$/.test(v);
+  el.setAttribute('aria-invalid', !ok);
+  if (!ok) throw new Error(`Enter ${name} as dollars and cents, like 1,250.00.`);
+  const [w, f = ''] = v.replace('-', '').split('.');
+  return (v[0] === '-' ? -1 : 1) * (Number(w) * 100 + Number(f.padEnd(2, '0')));
+}
+const api = calls => calls.map(([path, q, r]) => `<div class="json"><div>POST ${path}<pre tabindex="0">${esc(JSON.stringify(q, null, 2))}</pre></div><div>Response<pre tabindex="0">${esc(JSON.stringify(r, null, 2))}</pre></div></div>`).join('<br>');
+const guard = (err, fn, out) => { try { fn(); $(err).textContent = ''; if (out) $(out).hidden = false; } catch (e) { $(err).textContent = e.message; if (out) $(out).hidden = true; } };
+
+let p, last;
+const pays = [['PR-1001','123456780',184250],['PR-1002','110000000',221375],['PR-1003','123456780',156090]];
+const bankRows = [['PR-1001','1,842.50'],['PR-1002','2,213.57'],['PR-1003',''],['PR-9999','50.00']];
+
+function cash() {
+  const pay = $('pay').value;
+  if (!pay) throw new Error('Choose a payday.');
+  if (pay < '2027-01-04' || pay > '2027-12-31') throw new Error('Choose a payday from January 4 to December 31, 2027. Bank holidays are only filled in for that year.');
+  if (closed(pay)) throw new Error(`${nice(pay)} is a weekend or bank holiday. Choose a day when banks are open.`);
+  const days = id => { const v = Number($(id).value); if ($(id).value === '' || !Number.isInteger(v) || v < 0 || v > 15) throw new Error('Enter lead times from 0 to 15 banking days.'); return v; };
+  const q1 = { pay_date: pay, credit_lead_banking_days: days('credit'), debit_lead_banking_days: days('debit'), net_pay_cents: cents($('net'), 'net pay'), tax_liability_cents: cents($('tax'), 'payroll taxes'), holidays: HOL };
+  if (q1.debit_lead_banking_days < q1.credit_lead_banking_days) throw new Error('Collect the funds on or before the day you send the pay file.');
+  const other = cents($('other'), 'the other payment');
+  if (q1.net_pay_cents < 0 || q1.tax_liability_cents < 0 || other < 0) throw new Error('Payments cannot be negative.');
+  const s = p.fundingSchedule(q1), otherDay = bankDay(pay, -1), taxDay = bankDay(pay, 1);
+  const moves = [[s.funding_debit_date, s.total_funding_cents, 'Funds in'], [s.credit_file_date, -q1.net_pay_cents, 'Net pay out'], [otherDay, -other, 'Other out'], [taxDay, -q1.tax_liability_cents, 'Taxes out']];
+  const by = {}; for (const [d, c, n] of moves) { (by[d] ??= { c:0, n:[] }).c += c; by[d].n.push(n); }
+  const q2 = { opening_balance_cents: cents($('open'), 'the opening balance'), minimum_balance_cents: cents($('min'), 'the minimum balance'), flows: Object.keys(by).sort().map(date => ({ date, amount_cents: by[date].c })) };
+  const f = p.cashForecast(q2);
+  last = { s, q2, f, by, pay, otherDay, taxDay };
+  const v = $('verdict'), bad = f.shortfall_cents > 0;
+  v.className = 'verdict' + (bad ? ' bad' : '');
+  v.innerHTML = bad
+    ? `<div><strong>No. The account drops below its minimum on ${nice(f.first_breach_date)}.</strong>At its lowest it holds ${usd(f.lowest_balance_cents)}, which is ${usd(f.shortfall_cents)} short.</div><button class="fill" id="cover">Add ${usd(f.shortfall_cents)} to the opening balance</button>`
+    : `<div><strong>Yes. The account stays at or above its minimum.</strong>At its lowest after these payments it holds ${usd(f.lowest_balance_cents)}.</div>`;
+  if (bad) $('cover').onclick = () => { $('open').value = plain(q2.opening_balance_cents + f.shortfall_cents); update(); $('open').focus(); };
+  $('dates').innerHTML = [['Collect from employer', s.funding_debit_date], ['Send pay file', s.credit_file_date], ['Payday', pay], ['Pay taxes (next banking day)', taxDay]].map(([n, d]) => `<li>${n}<b>${nice(d)}</b></li>`).join('');
+  $('cashApi').innerHTML = api([['/v1/funding-schedules', q1, s], ['/v1/cash-forecasts', q2, f]]);
+}
+
+function draw() {
+  if (!last || $('cashOut').hidden) return;
+  const { q2, f, by, pay } = last, first = step(q2.flows[0].date, -1), end = step(q2.flows.at(-1).date, 1), days = [];
+  for (let d = first; d <= end; d = step(d, 1)) days.push(d);
+  const box = $('board').clientWidth, col = Math.max(100, box / days.length), W = col * days.length, H = 330, top = 44, base = 250;
+  const vals = [q2.opening_balance_cents, q2.minimum_balance_cents, 0, ...f.daily.map(d => d.balance_cents)];
+  const lo = Math.min(...vals), hi = Math.max(...vals), y = c => base - (c - lo) / ((hi - lo) || 1) * (base - top);
+  const map = Object.fromEntries(f.daily.map(d => [d.date, d.balance_cents]));
+  let bal = q2.opening_balance_cents, g = '', line = `M0 ${y(bal)}`, labels = '';
+  days.forEach((d, i) => {
+    const x = i * col, mid = x + col / 2;
+    if (closed(d)) g += `<rect x="${x}" y="0" width="${col}" height="${H}" fill="var(--closed)"/>`;
+    if (d === pay) g += `<rect x="${x}" y="${H - 66}" width="${col}" height="66" fill="var(--ink)"/>`;
+    const on = d === pay ? 'style="fill:var(--paper)"' : '';
+    g += `<text ${on} x="${mid}" y="${H - 42}" text-anchor="middle" font-size="13">${D(d).toLocaleDateString('en-US', { weekday:'short', timeZone:'UTC' })}</text><text ${on} x="${mid}" y="${H - 22}" text-anchor="middle" font-size="16" font-weight="700">${D(d).toLocaleDateString('en-US', { month:'short', day:'numeric', timeZone:'UTC' })}</text>`;
+    const sub = d === pay ? 'Payday' : HOL.includes(d) ? 'Holiday' : '';
+    if (sub) g += `<text ${on} x="${mid}" y="${H - 7}" text-anchor="middle" font-size="12">${sub}</text>`;
+    if (d in map) {
+      line += ` H${x} V${y(map[d])}`; bal = map[d];
+      const low = bal < q2.minimum_balance_cents, yy = y(bal), mm = y(q2.minimum_balance_cents), at = yy - 8 > mm - 6 && yy - 20 < mm + 4 ? mm - 8 : yy - 8;
+      labels += `<text x="${x + 5}" y="${at}" font-size="14" font-weight="700" ${low ? 'style="fill:var(--red)"' : ''}>${esc(usd(bal))}</text>`;
+      by[d].n.forEach((n, k) => labels += `<text x="${x + 5}" y="${(yy > base - 34 * by[d].n.length ? at - 17 - 15 * k : yy + 18 + 15 * k)}" font-size="12.5">${n}</text>`);
+    }
+    line += ` H${x + col}`;
+  });
+  const m = y(q2.minimum_balance_cents);
+  $('board').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balance by day: ${f.daily.map(d => nice(d.date) + ' ' + usd(d.balance_cents)).join(', ')}">
+    ${g}<rect x="0" y="${m}" width="${W}" height="${Math.max(0, base + 8 - m)}" fill="var(--red)" opacity=".12"/><line x1="0" x2="${W}" y1="${m}" y2="${m}" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="5" y="${m - 6}" font-size="13" style="fill:var(--red)">Minimum</text><text x="5" y="${m + 15}" font-size="13" style="fill:var(--red)">${esc(usd(q2.minimum_balance_cents))}</text>
+    <path d="${line}" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round"/>
+    <text x="5" y="${y(q2.opening_balance_cents) - 8}" font-size="14" font-weight="700">${esc(usd(q2.opening_balance_cents))}</text>${labels}</svg>`;
+}
+
+function readPays() {
+  return pays.map(([id], i) => ({ id, routing_number: $(`r${i}`).value.trim(), amount_cents: cents($(`m${i}`), `the amount for ${id}`) }));
+}
+function ach() {
+  $('batch').innerHTML = ''; $('achApi').innerHTML = '';
+  let failed = [];
+  pays.forEach(([id], i) => {
+    const el = $(`r${i}`); let ok = false, why = 'Must be 9 digits';
+    try { ok = p.validateRouting({ routing_number: el.value.trim() }).valid; why = 'Fails check digit'; } catch {}
+    el.setAttribute('aria-invalid', !ok); $(`c${i}`).innerHTML = ok ? 'Passes' : `<span class="flag">${why}</span>`; if (!ok) failed.push(id);
+  });
+  const entries = readPays();
+  if (failed.length) throw new Error(`Fix the routing number for ${failed.join(' and ')} before sending the file.`);
+  if (entries.some(e => e.amount_cents < 1)) throw new Error('Each payment must be at least one cent.');
+  const q = { entries: entries.map(({ routing_number, amount_cents }) => ({ routing_number, amount_cents })) }, r = p.achPreview(q);
+  let net; try { net = cents($('net'), 'net pay'); } catch {}
+  const gap = net === undefined ? null : r.total_credit_cents - net;
+  $('batch').innerHTML = [['Payments', r.entry_count], ['File total', usd(r.total_credit_cents)], ['Compared with net pay', gap === null ? 'Not available' : gap ? `<span class="flag">${usd(Math.abs(gap))} ${gap > 0 ? 'over' : 'under'}</span>` : 'Matches'], ['Entry hash', r.entry_hash], ['Records, before padding', r.record_count], ['Blocks of 10', r.block_count]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('achApi').innerHTML = api([['/v1/ach-batches/preview', q, r]]);
+}
+function rec() {
+  $('recNote').textContent = ''; $('recApi').innerHTML = '';
+  const register = readPays().map(({ id, amount_cents }) => ({ id, amount_cents }));
+  const bank = bankRows.flatMap(([id], i) => $(`b${i}`).value.trim() ? [{ id, amount_cents: cents($(`b${i}`), `the bank amount for ${id}`) }] : ($(`b${i}`).setAttribute('aria-invalid', false), []));
+  const q = { register, bank }, r = p.reconcile(q);
+  bankRows.forEach(([id], i) => {
+    const reg = register.find(x => x.id === id), mis = r.amount_mismatches.find(x => x.id === id);
+    $(`g${i}`).textContent = reg ? usd(reg.amount_cents) : 'Not in payroll';
+    $(`s${i}`).innerHTML = r.matched.includes(id) ? 'Matches' : mis ? `<span class="flag">Bank is ${usd(Math.abs(mis.difference_cents))} ${mis.difference_cents > 0 ? 'over' : 'under'}</span>` : r.missing_in_bank.includes(id) ? '<span class="flag">Missing at the bank</span>' : r.unexpected_in_bank.includes(id) ? '<span class="flag">Not expected</span>' : 'No activity';
+  });
+  const open = r.amount_mismatches.length + r.missing_in_bank.length + r.unexpected_in_bank.length;
+  $('recNote').textContent = open ? `${open} item${open > 1 ? 's' : ''} to look into. The bank total is ${r.variance_cents ? usd(Math.abs(r.variance_cents)) + (r.variance_cents > 0 ? ' over' : ' under') + ' payroll' : 'equal to payroll'}.` : 'Everything matches.';
+  $('recApi').innerHTML = api([['/v1/reconciliations', q, r]]);
+}
+function ret() {
+  const g = id => { if ($(id).value === '') throw new Error('Fill in all four counts.'); return Number($(id).value); };
+  const q = { debit_entries: g('n'), unauthorized_returns: g('u'), administrative_returns: g('a'), total_returns: g('t') };
+  if (Object.values(q).some(v => !Number.isInteger(v) || v < 0) || q.debit_entries < 1) throw new Error('Use whole numbers, with at least one debit sent.');
+  if (q.total_returns > q.debit_entries) throw new Error('Returns cannot be more than the debits sent.');
+  if (q.unauthorized_returns + q.administrative_returns > q.total_returns) throw new Error('All returns must include the unauthorized and administrative ones.');
+  const r = p.returnRates(q);
+  $('rates').innerHTML = [['Unauthorized', r.unauthorized], ['Administrative', r.administrative], ['Overall', r.overall]].map(([n, x]) => `<div class="rate ${x.breach ? 'over' : ''}"><p><b>${n}</b><span class="${x.breach ? 'flag' : ''}">${x.rate_pct}%${x.breach ? ', over the level' : ''}</span></p><div class="track"><i style="width:${Math.min(100, x.rate_pct / x.threshold_pct * 66.667)}%"></i><u></u></div><small>${x.threshold_pct}% level</small></div>`).join('');
+  $('retApi').innerHTML = api([['/v1/ach-returns/rates', q, r]]);
+}
+function update() { guard('cashErr', cash, 'cashOut'); draw(); guard('achErr', ach); guard('recErr', rec); guard('retErr', ret); }
+
+$('entries').innerHTML = pays.map(([id, r, c], i) => `<tr><td>${id}</td><td><input id="r${i}" inputmode="numeric" maxlength="9" value="${r}" aria-label="Routing number for ${id}"></td><td><input id="m${i}" inputmode="decimal" value="${plain(c)}" aria-label="Amount for ${id}"></td><td id="c${i}"></td></tr>`).join('');
+$('recRows').innerHTML = bankRows.map(([id, v], i) => `<tr><td>${id}</td><td id="g${i}"></td><td><input id="b${i}" inputmode="decimal" value="${v}" aria-label="Bank amount for ${id}"></td><td id="s${i}"></td></tr>`).join('');
+try {
+  const res = await fetch('payflow.mjs'); if (!res.ok) throw new Error();
+  p = await import(URL.createObjectURL(new Blob([await res.text()], { type:'text/javascript' })));
+  document.addEventListener('input', update); new ResizeObserver(draw).observe($('board')); update();
+} catch (e) { $('cashErr').textContent = 'The calculator did not load. Refresh the page to try again.'; console.error(e); }
+</script>
+</body>
+</html>

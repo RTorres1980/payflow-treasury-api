@@ -2,6 +2,8 @@
 
 A small API for the money-movement side of payroll: routing number checks, funding dates, ACH batch totals, return-rate levels, bank reconciliation and cash forecasting.
 
+**[Try the live demo](https://huggingface.co/spaces/Torres1980/payflow-treasury)**: change a payroll and see whether the account covers it. It runs `payflow.mjs` in your browser.
+
 It only does calculations. It does not connect to a bank, create ACH files, store data or move money. All sample data is fictional.
 
 ## Run it
@@ -36,6 +38,6 @@ Put a real login system, HTTPS and rate limits in front of this before using it 
 
 ## How I work
 
-- **Planning:** tasks live in the Jira project PayFlow Treasury API (key `PAY`). Finished work is marked Done; the backlog (holiday calendar, ACH return codes, NACHA file preview, key rotation, live demo) is open.
+- **Planning:** tasks live in the Jira project PayFlow Treasury API (key `PAY`). Finished work is marked Done; the backlog (holiday calendar, ACH return codes, NACHA file preview, key rotation) is open.
 - **Commits:** each commit message starts with its Jira key, for example `PAY-14 Add How I work section`. The GitHub for Jira app links the commit to that task.
 - **Updates:** issues, pull requests, commits and releases from this repo post to the Slack channel `#payflow`.
