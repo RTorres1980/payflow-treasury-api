@@ -4,6 +4,8 @@ A small API for the money-movement side of payroll: routing number checks, fundi
 
 **[Try the live demo](https://huggingface.co/spaces/Torres1980/payflow-treasury)**: change a payroll and see whether the account covers it. It runs `payflow.mjs` in your browser.
 
+**[Read the analysis](notebooks/payroll-cash-and-ach-returns.ipynb)**: how much cash a payroll company needs, using two years of simulated payroll, ACH return rates and a tested cash forecast.
+
 It only does calculations. It does not connect to a bank, create ACH files, store data or move money. All sample data is fictional.
 
 ## Run it
